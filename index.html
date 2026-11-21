@@ -21,8 +21,9 @@
     </a>
     <nav class="nav">
       <a href="#zukan">図鑑</a>
-      <a href="#map">マップ</a>
-      <a href="#guide">観察ガイド</a>
+      <a href="#map" data-mode-link="wild">自然で会う</a>
+      <a href="#map" data-mode-link="facility">施設で会う</a>
+      <a href="#guide" class="nav-guide">観察ガイド</a>
     </nav>
   </header>
 
@@ -38,6 +39,7 @@
         <div><strong id="statAll">0</strong><span>掲載種</span></div>
         <div><strong id="statRep">0</strong><span>爬虫類</span></div>
         <div><strong id="statAmp">0</strong><span>両生類</span></div>
+        <div><strong id="statFac">0</strong><span>会える施設</span></div>
       </div>
       <a class="btn-primary" href="#zukan">図鑑をひらく <span aria-hidden="true">→</span></a>
     </div>
@@ -98,7 +100,28 @@
     <div class="section-head">
       <p class="eyebrow">Where to meet</p>
       <h2 class="section-title">どこで会える？</h2>
-      <p class="section-lead">代表的な観察エリアを地図に示しました。種名を選ぶと、その生きものに会える場所へ移動します。</p>
+      <p class="section-lead" id="meetLead"></p>
+    </div>
+
+    <div class="mode-switch" role="tablist" aria-label="会い方を選ぶ">
+      <button class="mode-card" role="tab" data-mode="wild" aria-selected="true">
+        <div class="mode-card-img" data-species="moriao"></div>
+        <div class="mode-card-body">
+          <span class="mode-en">In the wild</span>
+          <h3>自然で会う</h3>
+          <p>野山や水辺、島の森へ。代表的な観察エリアを地図で。</p>
+          <span class="mode-count"><b id="wildCount">0</b> 地点</span>
+        </div>
+      </button>
+      <button class="mode-card" role="tab" data-mode="facility" aria-selected="false">
+        <div class="mode-card-img" data-species="aoumigame"></div>
+        <div class="mode-card-body">
+          <span class="mode-en">Zoos &amp; Aquariums</span>
+          <h3>施設で会う</h3>
+          <p>動物園・水族館・専門施設で、安全に間近で観察。</p>
+          <span class="mode-count"><b id="facCount">0</b> 施設</span>
+        </div>
+      </button>
     </div>
 
     <div class="map-controls">
@@ -110,19 +133,17 @@
       </div>
       <div class="region-chips" id="regionChips" aria-label="地方へ移動"></div>
     </div>
+    <div class="species-filter" id="speciesFilter" hidden></div>
 
     <div class="map-layout">
       <aside class="map-list" id="mapList" aria-label="種の一覧"></aside>
       <div class="map-stage">
         <div id="leafletMap" class="leaflet-host" aria-label="日本地図"></div>
-        <div class="map-legend">
-          <span><i class="dot reptile"></i>爬虫類</span>
-          <span><i class="dot amphibian"></i>両生類</span>
-        </div>
+        <div class="map-legend" id="mapLegend"></div>
         <div class="map-focus" id="mapFocus" hidden></div>
       </div>
     </div>
-    <p class="map-note">※ 地点は分布域の中の代表的な観察エリアの目安です。正確な生息地点ではありません。希少種の生息地は公開・採集をしないでください。</p>
+    <p class="map-note" id="mapNote"></p>
   </section>
 
   <!-- ===== Guide ===== -->
@@ -163,7 +184,7 @@
         <span class="logo-mark">H</span>
         <span class="logo-text">HERPETO<b>JAPAN</b></span>
       </div>
-      <p class="credit">写真：Wikipedia / Wikimedia Commons（各写真のライセンスは図鑑詳細のリンク先をご確認ください）<br>地図：© OpenStreetMap contributors</p>
+      <p class="credit">写真：Wikipedia / Wikimedia Commons（各写真のライセンスは図鑑詳細のリンク先をご確認ください）<br>地図：© OpenStreetMap contributors<br>施設情報：各施設・自治体の発表や報道など、2026年11月時点の公開情報をもとにした目安です。展示内容は変わることがあるため、お出かけ前に各施設の公式情報をご確認ください。</p>
       <p class="copy">© 2026 HERPETO JAPAN</p>
     </div>
   </footer>

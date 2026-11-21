@@ -358,7 +358,8 @@ button { font: inherit; color: inherit; background: none; border: 0; cursor: poi
   border: 1px solid var(--line);
   animation: cardIn .5s var(--ease);
 }
-.map-focus .photo { height: 160px; }
+.map-focus[hidden] { display: none !important; }
+.map-focus > .photo { height: 160px; }
 .map-focus-body { padding: 14px 16px 16px; }
 .map-focus h4 { margin: 0; font-family: var(--serif); font-size: 1.2rem; }
 .map-focus .sci { font-family: var(--latin); font-style: italic; color: var(--ink-2); }
@@ -375,6 +376,93 @@ button { font: inherit; color: inherit; background: none; border: 0; cursor: poi
 .map-focus-close { position: absolute; top: 8px; right: 8px; width: 30px; height: 30px; border-radius: 50%; background: rgba(11,14,12,.7); z-index: 2; }
 .map-note { max-width: var(--max); margin: 16px auto 0; padding: 0 var(--gutter); font-size: .74rem; color: var(--ink-3); }
 
+/* ---------- Mode switch (自然 / 施設) ---------- */
+.mode-switch {
+  max-width: var(--max); margin: 0 auto 28px; padding: 0 var(--gutter);
+  display: grid; grid-template-columns: 1fr 1fr; gap: clamp(12px, 1.6vw, 20px);
+}
+.mode-card {
+  position: relative; isolation: isolate; overflow: hidden;
+  min-height: clamp(220px, 26vw, 340px);
+  border-radius: var(--radius); text-align: left;
+  border: 1px solid var(--line);
+  transition: opacity .5s var(--ease), transform .5s var(--ease), border-color .4s;
+}
+.mode-card-img { position: absolute; inset: 0; z-index: -2; }
+.mode-card::after {
+  content: ""; position: absolute; inset: 0; z-index: -1;
+  background: linear-gradient(0deg, rgba(8,10,9,.92) 0%, rgba(8,10,9,.35) 55%, rgba(8,10,9,.1) 100%);
+  transition: background .5s;
+}
+.mode-card[aria-selected="false"] { opacity: .55; }
+.mode-card[aria-selected="false"] .photo img { filter: grayscale(.7); }
+.mode-card[aria-selected="false"]:hover { opacity: .85; }
+.mode-card[aria-selected="true"] { border-color: var(--ink); box-shadow: 0 20px 60px rgba(0,0,0,.4); }
+.mode-card:hover .photo img { transform: scale(1.05); }
+.mode-card-body { position: absolute; left: 0; right: 0; bottom: 0; padding: clamp(18px, 2.4vw, 32px); }
+.mode-en { font-family: var(--latin); font-style: italic; font-size: 1rem; color: var(--ink-2); }
+.mode-card h3 { margin: 2px 0 6px; font-family: var(--serif); font-size: clamp(1.5rem, 3vw, 2.5rem); line-height: 1.3; }
+.mode-card p { margin: 0; font-size: .84rem; color: var(--ink-2); max-width: 30em; }
+.mode-count {
+  position: absolute; top: clamp(16px, 2vw, 24px); right: clamp(16px, 2vw, 24px);
+  padding: 6px 14px; border-radius: 999px;
+  background: rgba(11,14,12,.6); backdrop-filter: blur(8px); border: 1px solid var(--line);
+  font-size: .76rem; letter-spacing: .1em;
+}
+.mode-count b { font-family: var(--latin); font-size: 1.3rem; font-weight: 500; margin-right: 2px; }
+.mode-card[aria-selected="true"] .mode-count { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+
+/* 種で絞り込み中のチップ */
+.species-filter { max-width: var(--max); margin: -6px auto 16px; padding: 0 var(--gutter); }
+.species-filter[hidden] { display: none; }
+.filter-pill {
+  display: inline-flex; align-items: center; gap: 10px;
+  padding: 6px 8px 6px 6px; border-radius: 999px;
+  background: var(--bg-3); border: 1px solid var(--line); font-size: .84rem;
+}
+.filter-pill .photo { width: 30px; height: 30px; border-radius: 50%; }
+.filter-pill button { width: 26px; height: 26px; border-radius: 50%; background: var(--bg-2); line-height: 1; }
+.filter-pill button:hover { background: var(--ink); color: var(--bg); }
+
+/* 施設リスト */
+.fac-item {
+  display: block; text-align: left; padding: 14px 16px; border-radius: 14px;
+  border: 1px solid transparent; transition: .3s;
+}
+.fac-item:hover { background: var(--bg-3); }
+.fac-item.active { background: var(--bg-3); border-color: var(--line); box-shadow: inset 3px 0 0 var(--ink); }
+.fac-kind {
+  display: inline-block; padding: 1px 8px; border-radius: 999px; margin-right: 6px;
+  font-size: .66rem; letter-spacing: .1em; border: 1px solid var(--line); color: var(--ink-2);
+}
+.fac-item strong { display: block; font-family: var(--serif); font-size: 1rem; line-height: 1.45; margin: 6px 0 2px; }
+.fac-item small { display: block; font-size: .72rem; color: var(--ink-3); }
+.fac-avatars { display: flex; margin-top: 10px; }
+.fac-avatars .photo {
+  width: 32px; height: 32px; border-radius: 50%;
+  border: 2px solid var(--bg-2); margin-right: -8px;
+}
+.fac-avatars .more {
+  display: grid; place-items: center; width: 32px; height: 32px; border-radius: 50%;
+  background: var(--bg-3); border: 2px solid var(--bg-2); font-size: .7rem; color: var(--ink-2);
+}
+.map-empty { padding: 20px; font-size: .84rem; color: var(--ink-3); }
+
+/* 施設フォーカス */
+.fac-species { display: flex; flex-wrap: wrap; gap: 6px; margin: 10px 0 12px; }
+.sp-chip {
+  display: inline-flex; align-items: center; gap: 8px;
+  padding: 3px 12px 3px 3px; border-radius: 999px;
+  background: var(--bg-3); border: 1px solid var(--line); font-size: .76rem; transition: .3s;
+}
+.sp-chip:hover { border-color: var(--ink-2); }
+.sp-chip .photo { width: 24px; height: 24px; border-radius: 50%; }
+.sp-chip.reptile { box-shadow: inset 0 0 0 1px rgba(224,169,72,.35); }
+.sp-chip.amphibian { box-shadow: inset 0 0 0 1px rgba(95,211,160,.35); }
+.fac-note { font-size: .76rem; color: var(--ink-2); line-height: 1.7; margin: 0 0 12px; }
+.map-focus.fac { display: block; }
+.map-focus.fac .map-focus-body { padding-top: 18px; }
+
 /* Leaflet theming */
 .leaflet-container { font-family: var(--sans); background: #0d1210; }
 .leaflet-tile-pane { filter: invert(1) hue-rotate(180deg) brightness(.82) contrast(.92) saturate(.35); }
@@ -390,6 +478,18 @@ button { font: inherit; color: inherit; background: none; border: 0; cursor: poi
 .pin.reptile { background: var(--reptile); color: rgba(224,169,72,.5); }
 .pin.amphibian { background: var(--amphibian); color: rgba(95,211,160,.5); }
 .pin.dim { opacity: .22; transform: scale(.7); }
+.fpin {
+  width: 26px; height: 26px; border-radius: 8px;
+  display: grid; place-items: center;
+  background: var(--ink); color: var(--bg);
+  border: 2px solid rgba(11,14,12,.85);
+  box-shadow: 0 4px 14px rgba(0,0,0,.45);
+  transition: transform .3s var(--ease), opacity .3s;
+}
+.fpin svg { width: 14px; height: 14px; }
+.fpin.dim { opacity: .25; transform: scale(.8); }
+.fpin.hot { transform: scale(1.3); background: var(--amphibian); color: rgba(95,211,160,.5); animation: pulse 1.8s infinite; }
+.fpin.hot svg { color: var(--bg); }
 .pin.hot { transform: scale(1.35); animation: pulse 1.8s infinite; z-index: 1000; }
 @keyframes pulse { 0% { box-shadow: 0 0 0 0 currentColor; } 70% { box-shadow: 0 0 0 16px transparent; } 100% { box-shadow: 0 0 0 0 transparent; } }
 .leaflet-popup-content-wrapper, .leaflet-popup-tip { background: var(--bg-2); color: var(--ink); border: 1px solid var(--line); box-shadow: 0 10px 40px rgba(0,0,0,.5); }
@@ -470,6 +570,26 @@ button { font: inherit; color: inherit; background: none; border: 0; cursor: poi
 .tip b { white-space: nowrap; color: var(--amphibian); font-weight: 700; }
 .tip.reptile b { color: var(--reptile); }
 .mini-map-title { font-size: .76rem; letter-spacing: .14em; color: var(--ink-3); margin: 0 0 8px; }
+.meet-block { margin-top: 28px; }
+.meet-block h3 {
+  display: flex; align-items: center; gap: 10px;
+  margin: 0 0 12px; font-family: var(--serif); font-size: 1.2rem;
+}
+.meet-block h3 small { font-family: var(--latin); font-style: italic; font-size: .95rem; color: var(--ink-3); font-weight: 400; }
+.meet-fac { display: grid; gap: 8px; }
+.meet-fac-row {
+  display: grid; grid-template-columns: 1fr auto; gap: 6px 12px; align-items: center;
+  padding: 12px 14px; border-radius: 12px; background: var(--bg-3);
+}
+.meet-fac-row strong { font-size: .9rem; font-weight: 700; }
+.meet-fac-row small { grid-column: 1 / -1; font-size: .74rem; color: var(--ink-2); line-height: 1.6; }
+.meet-fac-row .row-actions { display: flex; gap: 6px; }
+.meet-fac-row .row-actions a, .meet-fac-row .row-actions button {
+  font-size: .72rem; padding: 5px 10px; border-radius: 999px; border: 1px solid var(--line); white-space: nowrap; transition: .3s;
+}
+.meet-fac-row .row-actions a:hover, .meet-fac-row .row-actions button:hover { background: var(--ink); color: var(--bg); }
+.meet-none { padding: 14px 16px; border-radius: 12px; border: 1px dashed var(--line); font-size: .82rem; color: var(--ink-2); }
+.tag.fac { color: var(--bg); background: var(--ink); border-color: transparent; }
 .mini-map { height: 220px; border-radius: 14px; overflow: hidden; border: 1px solid var(--line); }
 .modal-actions { display: flex; gap: 10px; margin-top: 16px; }
 .modal-nav { display: flex; justify-content: space-between; margin-top: 28px; padding-top: 18px; border-top: 1px solid var(--line); font-size: .82rem; color: var(--ink-2); }
@@ -500,14 +620,25 @@ body.lock { overflow: hidden; }
   .map-item strong { font-size: .88rem; white-space: nowrap; }
   .map-stage { height: 72vh; min-height: 440px; }
   .map-focus { top: auto; bottom: 14px; right: 14px; left: 14px; width: auto; display: grid; grid-template-columns: 110px 1fr; }
-  .map-focus .photo { height: 100%; min-height: 140px; }
+  .map-focus > .photo { height: 100%; min-height: 140px; }
   .map-legend { top: 14px; bottom: auto; left: auto; right: 14px; }
+  .fac-item { flex: 0 0 230px; background: var(--bg-3); scroll-snap-align: start; padding: 12px 14px; }
+  .fac-item strong { font-size: .92rem; white-space: normal; }
+  .map-focus.fac { max-height: 60%; overflow-y: auto; }
 }
 @media (max-width: 640px) {
   body { font-size: 14px; }
   .sp-only { display: inline; }
   .pc-only { display: none; }
-  .nav { gap: 16px; font-size: .78rem; }
+  .nav { gap: 14px; font-size: .76rem; letter-spacing: .04em; }
+  .nav .nav-guide { display: none; }
+  .mode-switch { gap: 10px; }
+  .mode-card { min-height: 200px; }
+  .mode-card p { display: none; }
+  .mode-card h3 { font-size: 1.3rem; }
+  .mode-count { position: static; display: inline-block; margin-top: 8px; padding: 3px 10px; font-size: .68rem; }
+  .mode-count b { font-size: 1.05rem; }
+  .meet-fac-row { grid-template-columns: 1fr; }
   .logo-text { display: none; }
   .hero-caption { display: none; }
   .hero-stats { margin: 28px 0 32px; }

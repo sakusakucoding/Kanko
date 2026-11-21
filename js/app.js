@@ -2,13 +2,24 @@
   "use strict";
 
   const SPECIES = window.SPECIES;
+  const FACILITIES = window.FACILITIES;
+  const KIND = window.FACILITY_KIND;
   const BY_ID = Object.fromEntries(SPECIES.map((s) => [s.id, s]));
+  const FAC_BY_ID = Object.fromEntries(FACILITIES.map((f) => [f.id, f]));
+  const FAC_OF = Object.fromEntries(SPECIES.map((s) => [s.id, FACILITIES.filter((f) => f.species.includes(s.id))]));
   const TYPE_LABEL = { reptile: "爬虫類", amphibian: "両生類" };
   const $ = (sel, root = document) => root.querySelector(sel);
   const $$ = (sel, root = document) => [...root.querySelectorAll(sel)];
   const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  const gmap = (f) => `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${f.name.replace(/（.*?）/g, "")} ${f.pref}`)}`;
 
-  const state = { tab: "all", focus: null };
+  const state = {
+    tab: "all",          // all | reptile | amphibian
+    mode: "wild",        // wild | facility
+    focus: null,         // 自然モードで選択中の種
+    facFocus: null,      // 施設モードで選択中の施設
+    facSpecies: null,    // 施設モードで「この種に会える施設」に絞り込み中
+  };
 
   /* =======================================================
      写真：Wikipedia REST API から取得（en → ja の順で探す）
@@ -66,12 +77,12 @@
     });
     return box;
   }
-
   function fillPhoto(host, sp, want) {
     host.innerHTML = "";
-    host.appendChild(photoEl(sp, want));
-    host.firstChild.style.position = "absolute";
-    host.firstChild.style.inset = "0";
+    const ph = photoEl(sp, want);
+    ph.style.position = "absolute";
+    ph.style.inset = "0";
+    host.appendChild(ph);
   }
 
   /* =======================================================
@@ -83,6 +94,7 @@
   onScroll();
 
   function countUp(el, to) {
+    if (!el) return;
     const start = performance.now();
     const step = (t) => {
       const p = Math.min((t - start) / 1400, 1);
@@ -93,9 +105,13 @@
   }
   const nRep = SPECIES.filter((s) => s.type === "reptile").length;
   const nAmp = SPECIES.length - nRep;
+  const nSpots = SPECIES.reduce((a, s) => a + s.spots.length, 0);
   countUp($("#statAll"), SPECIES.length);
   countUp($("#statRep"), nRep);
   countUp($("#statAmp"), nAmp);
+  countUp($("#statFac"), FACILITIES.length);
+  $("#wildCount").textContent = nSpots;
+  $("#facCount").textContent = FACILITIES.length;
   $$("[data-count]").forEach((el) => {
     const k = el.dataset.count;
     el.textContent = k === "all" ? SPECIES.length : k === "reptile" ? nRep : nAmp;
@@ -166,7 +182,10 @@
   window.addEventListener("resize", relayout);
   if (document.fonts) document.fonts.ready.then(relayout);
 
-  const visible = () => SPECIES.filter((s) => state.tab === "all" || s.type === state.tab);
+  const typeOk = (spId) => state.tab === "all" || BY_ID[spId].type === state.tab;
+  const visible = () => SPECIES.filter((s) => typeOk(s.id));
+  const facVisible = (f) => f.species.some(typeOk) && (!state.facSpecies || f.species.includes(state.facSpecies));
+  const visibleFacilities = () => FACILITIES.filter(facVisible);
 
   /* =======================================================
      Gallery
@@ -174,10 +193,11 @@
   const gallery = $("#gallery");
   const PATTERN = ["big", "", "", "tall", "", "wide", "", "", "", "wide", "big", "", "tall", "", ""];
 
-  function tagsHtml(sp) {
+  function tagsHtml(sp, withFac = false) {
     let h = `<span class="tag ${sp.type}">${TYPE_LABEL[sp.type]}</span>`;
     if (sp.danger) h += `<span class="tag danger">毒あり</span>`;
     if (sp.status) h += `<span class="tag status">${esc(sp.status)}</span>`;
+    if (withFac && FAC_OF[sp.id].length) h += `<span class="tag fac">施設で会える</span>`;
     return h;
   }
 
@@ -193,7 +213,7 @@
       card.insertAdjacentHTML("beforeend", `
         <span class="card-more" aria-hidden="true">＋</span>
         <div class="card-body">
-          <div class="card-tags">${tagsHtml(sp)}</div>
+          <div class="card-tags">${tagsHtml(sp, true)}</div>
           <h3>${esc(sp.name)}</h3>
           <span class="sci">${esc(sp.sci)}</span>
           <p class="range">📍 ${esc(sp.range)}</p>
@@ -210,6 +230,7 @@
   const TILE_URL = "https://tile.openstreetmap.org/{z}/{x}/{y}.png";
   const TILE_ATTR = '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors';
   const JAPAN = window.REGIONS[0].bounds;
+  const BUILDING_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10 12 4l9 6"/><path d="M5 10v9M9.7 10v9M14.3 10v9M19 10v9M3 20h18"/></svg>';
 
   const map = L.map("leafletMap", { zoomSnap: 0.25, scrollWheelZoom: false, minZoom: 4, maxZoom: 13 });
   L.tileLayer(TILE_URL, { attribution: TILE_ATTR, maxZoom: 19 }).addTo(map);
@@ -220,9 +241,11 @@
   map.on("blur", () => map.scrollWheelZoom.disable());
 
   const pinIcon = (type) => L.divIcon({ className: "", html: `<div class="pin ${type}"></div>`, iconSize: [18, 18], iconAnchor: [9, 9] });
-  const markers = []; // {sp, marker}
+  const facIcon = () => L.divIcon({ className: "", html: `<div class="fpin">${BUILDING_SVG}</div>`, iconSize: [26, 26], iconAnchor: [13, 13] });
   const layer = L.layerGroup().addTo(map);
 
+  /* 自然で会える地点 */
+  const wildMarkers = [];
   SPECIES.forEach((sp) => {
     sp.spots.forEach(([lat, lng, place]) => {
       const m = L.marker([lat, lng], { icon: pinIcon(sp.type), title: `${sp.name}（${place}）`, riseOnHover: true });
@@ -235,21 +258,31 @@
         return wrap;
       }, { minWidth: 220, maxWidth: 220 });
       m.on("click", () => focusSpecies(sp.id, false));
-      markers.push({ sp, marker: m });
+      wildMarkers.push({ sp, marker: m });
     });
+  });
+
+  /* 施設 */
+  const facMarkers = FACILITIES.map((f) => {
+    const m = L.marker([f.lat, f.lng], { icon: facIcon(), title: f.name, riseOnHover: true });
+    m.on("click", (e) => { L.DomEvent.stopPropagation(e); focusFacility(f.id, false); });
+    return { f, marker: m };
   });
 
   function applyMapFilter() {
     layer.clearLayers();
-    markers.forEach(({ sp, marker }) => {
-      if (state.tab === "all" || sp.type === state.tab) layer.addLayer(marker);
-    });
-    if (state.focus && state.tab !== "all" && BY_ID[state.focus].type !== state.tab) clearFocus();
-    else paintPins();
+    if (state.mode === "wild") {
+      wildMarkers.forEach(({ sp, marker }) => { if (typeOk(sp.id)) layer.addLayer(marker); });
+      if (state.focus && !typeOk(state.focus)) clearFocus();
+    } else {
+      facMarkers.forEach(({ f, marker }) => { if (facVisible(f)) layer.addLayer(marker); });
+      if (state.facFocus && !facVisible(FAC_BY_ID[state.facFocus])) clearFocus();
+    }
+    paintPins();
   }
 
   function paintPins() {
-    markers.forEach(({ sp, marker }) => {
+    wildMarkers.forEach(({ sp, marker }) => {
       const el = marker.getElement();
       if (!el) return;
       const pin = el.firstElementChild;
@@ -257,53 +290,90 @@
       pin.classList.toggle("dim", !!state.focus && state.focus !== sp.id);
       marker.setZIndexOffset(state.focus === sp.id ? 1000 : 0);
     });
+    facMarkers.forEach(({ f, marker }) => {
+      const el = marker.getElement();
+      if (!el) return;
+      const pin = el.firstElementChild;
+      pin.classList.toggle("hot", state.facFocus === f.id);
+      pin.classList.toggle("dim", !!state.facFocus && state.facFocus !== f.id);
+      marker.setZIndexOffset(state.facFocus === f.id ? 1000 : 0);
+    });
   }
 
   /* 地方チップ */
   const chips = $("#regionChips");
+  function resetChips() { $$(".chip", chips).forEach((c, i) => c.classList.toggle("active", i === 0)); }
   window.REGIONS.forEach((r, i) => {
     const b = document.createElement("button");
     b.className = `chip${i === 0 ? " active" : ""}`;
     b.textContent = r.label;
     b.addEventListener("click", () => {
       $$(".chip", chips).forEach((c) => c.classList.toggle("active", c === b));
-      clearFocus(false);
+      clearFocus();
       map.flyToBounds(r.bounds, { padding: [20, 20], duration: 1.1 });
     });
     chips.appendChild(b);
   });
 
-  /* 種リスト */
+  /* リスト（自然：種／施設：施設） */
   const mapList = $("#mapList");
   function renderMapList() {
     mapList.innerHTML = "";
-    visible().forEach((sp) => {
+    if (state.mode === "wild") {
+      visible().forEach((sp) => {
+        const b = document.createElement("button");
+        b.className = `map-item${state.focus === sp.id ? " active" : ""}`;
+        b.dataset.type = sp.type;
+        b.dataset.id = sp.id;
+        b.appendChild(photoEl(sp, 330));
+        b.insertAdjacentHTML("beforeend", `<div><strong>${esc(sp.name)}</strong><small><i class="dot ${sp.type}"></i>${esc(sp.range)}</small></div>`);
+        b.addEventListener("click", () => focusSpecies(sp.id, true));
+        mapList.appendChild(b);
+      });
+      return;
+    }
+    const list = visibleFacilities();
+    if (!list.length) {
+      mapList.innerHTML = `<p class="map-empty">この条件で会える施設の情報は、まだ掲載していません。</p>`;
+      return;
+    }
+    list.forEach((f) => {
       const b = document.createElement("button");
-      b.className = `map-item${state.focus === sp.id ? " active" : ""}`;
-      b.dataset.type = sp.type;
-      b.dataset.id = sp.id;
-      b.appendChild(photoEl(sp, 330));
-      b.insertAdjacentHTML("beforeend", `<div><strong>${esc(sp.name)}</strong><small><i class="dot ${sp.type}"></i>${esc(sp.range)}</small></div>`);
-      b.addEventListener("click", () => focusSpecies(sp.id, true));
+      b.className = `fac-item${state.facFocus === f.id ? " active" : ""}`;
+      b.dataset.id = f.id;
+      b.innerHTML = `<span class="fac-kind">${KIND[f.kind]}</span><small style="display:inline">${esc(f.pref)}</small><strong>${esc(f.name)}</strong>`;
+      const av = document.createElement("div");
+      av.className = "fac-avatars";
+      const sps = f.species.filter(typeOk);
+      sps.slice(0, 5).forEach((id) => av.appendChild(photoEl(BY_ID[id], 330)));
+      if (sps.length > 5) av.insertAdjacentHTML("beforeend", `<span class="more">+${sps.length - 5}</span>`);
+      b.appendChild(av);
+      b.addEventListener("click", () => focusFacility(f.id, true));
       mapList.appendChild(b);
     });
   }
 
   const focusBox = $("#mapFocus");
-  function focusSpecies(id, fly) {
-    const sp = BY_ID[id];
-    state.focus = id;
-    $$(".map-item", mapList).forEach((el) => {
+  function markActive(id) {
+    $$("[data-id]", mapList).forEach((el) => {
       const on = el.dataset.id === id;
       el.classList.toggle("active", on);
       if (on) el.scrollIntoView({ block: "nearest", inline: "center", behavior: "smooth" });
     });
     $$(".chip", chips).forEach((c) => c.classList.remove("active"));
+  }
+
+  function focusSpecies(id, fly) {
+    const sp = BY_ID[id];
+    state.focus = id;
+    markActive(id);
     paintPins();
 
     focusBox.hidden = false;
+    focusBox.className = "map-focus";
     focusBox.innerHTML = "";
     focusBox.appendChild(photoEl(sp, 500));
+    const nFac = FAC_OF[id].length;
     focusBox.insertAdjacentHTML("beforeend", `
       <button class="map-focus-close" aria-label="閉じる">×</button>
       <div class="map-focus-body">
@@ -313,10 +383,13 @@
         <ul>${sp.spots.map((s) => `<li>${esc(s[2])}</li>`).join("")}</ul>
         <div class="map-focus-actions">
           <button class="btn-ghost solid" data-detail>詳細を見る</button>
+          ${nFac ? `<button class="btn-ghost" data-fac-of>施設で会う（${nFac}）</button>` : ""}
         </div>
       </div>`);
     $(".map-focus-close", focusBox).addEventListener("click", () => clearFocus());
     $("[data-detail]", focusBox).addEventListener("click", () => openModal(id));
+    const facBtn = $("[data-fac-of]", focusBox);
+    if (facBtn) facBtn.addEventListener("click", () => showFacilitiesFor(id));
 
     if (fly) {
       const b = L.latLngBounds(sp.spots.map((s) => [s[0], s[1]]));
@@ -324,17 +397,126 @@
     }
   }
 
+  function focusFacility(id, fly) {
+    const f = FAC_BY_ID[id];
+    state.facFocus = id;
+    markActive(id);
+    paintPins();
+
+    focusBox.hidden = false;
+    focusBox.className = "map-focus fac";
+    focusBox.innerHTML = `
+      <button class="map-focus-close" aria-label="閉じる">×</button>
+      <div class="map-focus-body">
+        <span class="fac-kind">${KIND[f.kind]}</span><small style="color:var(--ink-3);font-size:.74rem">${esc(f.pref)}</small>
+        <h4 style="margin-top:6px">${esc(f.name)}</h4>
+        <div class="fac-species"></div>
+        <p class="fac-note">${esc(f.note)}</p>
+        <div class="map-focus-actions">
+          <a class="btn-ghost solid" href="${gmap(f)}" target="_blank" rel="noopener">Googleマップ ↗</a>
+        </div>
+      </div>`;
+    const wrap = $(".fac-species", focusBox);
+    f.species.forEach((sid) => {
+      const sp = BY_ID[sid];
+      const c = document.createElement("button");
+      c.className = `sp-chip ${sp.type}`;
+      c.appendChild(photoEl(sp, 330));
+      c.insertAdjacentHTML("beforeend", `<span>${esc(sp.name)}</span>`);
+      c.addEventListener("click", () => openModal(sid));
+      wrap.appendChild(c);
+    });
+    $(".map-focus-close", focusBox).addEventListener("click", () => clearFocus());
+
+    if (fly) map.flyTo([f.lat, f.lng], 9, { duration: 1.2 });
+  }
+
   function clearFocus() {
     state.focus = null;
+    state.facFocus = null;
     focusBox.hidden = true;
-    $$(".map-item", mapList).forEach((el) => el.classList.remove("active"));
+    $$("[data-id]", mapList).forEach((el) => el.classList.remove("active"));
     map.closePopup();
     paintPins();
   }
 
-  /* 地図に流し込まれた後のピンに状態を反映 */
   map.on("zoomend moveend layeradd", paintPins);
   window.addEventListener("resize", () => map.invalidateSize());
+
+  /* ---------- モード切り替え（自然／施設） ---------- */
+  const TEXT = {
+    wild: {
+      lead: "野山や水辺など、代表的な観察エリアを地図に示しました。種名を選ぶと、その生きものに会える場所へ移動します。",
+      note: "※ 地点は分布域の中の代表的な観察エリアの目安です。正確な生息地点ではありません。希少種の生息地は公開・採集をしないでください。",
+      legend: '<span><i class="dot reptile"></i>爬虫類</span><span><i class="dot amphibian"></i>両生類</span>',
+    },
+    facility: {
+      lead: "図鑑の生きものに会える動物園・水族館・専門施設です。施設を選ぶと、そこで会える種がわかります。",
+      note: "※ 2026年11月時点の公開情報（各施設・自治体の発表、報道など）をもとにした目安です。展示は季節や個体の状態、企画展の会期で変わります。お出かけ前に各施設の公式情報をご確認ください。",
+      legend: `<span><i class="fpin" style="width:16px;height:16px;border-radius:5px;display:inline-grid;vertical-align:middle;margin-right:6px">${BUILDING_SVG}</i>会える施設</span>`,
+    },
+  };
+
+  function renderSpeciesFilter() {
+    const box = $("#speciesFilter");
+    if (state.mode !== "facility" || !state.facSpecies) { box.hidden = true; box.innerHTML = ""; return; }
+    const sp = BY_ID[state.facSpecies];
+    box.hidden = false;
+    box.innerHTML = "";
+    const pill = document.createElement("span");
+    pill.className = "filter-pill";
+    pill.appendChild(photoEl(sp, 330));
+    pill.insertAdjacentHTML("beforeend", `<span><b>${esc(sp.name)}</b> に会える施設</span><button aria-label="絞り込みを解除">×</button>`);
+    $("button", pill).addEventListener("click", () => {
+      state.facSpecies = null;
+      renderSpeciesFilter();
+      renderMapList();
+      applyMapFilter();
+      map.flyToBounds(JAPAN, { padding: [10, 10], duration: 1 });
+    });
+    box.appendChild(pill);
+  }
+
+  function setMode(mode, { keepView = false } = {}) {
+    state.mode = mode;
+    if (mode === "wild") state.facSpecies = null;
+    $$(".mode-card").forEach((c) => c.setAttribute("aria-selected", String(c.dataset.mode === mode)));
+    $("#meetLead").textContent = TEXT[mode].lead;
+    $("#mapNote").textContent = TEXT[mode].note;
+    $("#mapLegend").innerHTML = TEXT[mode].legend;
+    clearFocus();
+    renderSpeciesFilter();
+    renderMapList();
+    applyMapFilter();
+    resetChips();
+    if (!keepView) map.flyToBounds(JAPAN, { padding: [10, 10], duration: 0.8 });
+  }
+  $$(".mode-card").forEach((c) => c.addEventListener("click", () => setMode(c.dataset.mode)));
+  $$("[data-mode-link]").forEach((a) => a.addEventListener("click", () => setMode(a.dataset.modeLink)));
+
+  /** 「この種に会える施設」を地図で表示 */
+  function showFacilitiesFor(spId) {
+    if (!modal.hidden) closeModal();
+    if (!typeOk(spId)) setTab("all");
+    setMode("facility", { keepView: true });
+    state.facSpecies = spId;
+    renderSpeciesFilter();
+    renderMapList();
+    applyMapFilter();
+    $("#map").scrollIntoView({ behavior: "smooth" });
+    const fs = FAC_OF[spId];
+    setTimeout(() => {
+      if (fs.length === 1) focusFacility(fs[0].id, true);
+      else map.flyToBounds(L.latLngBounds(fs.map((f) => [f.lat, f.lng])).pad(0.3), { maxZoom: 8, duration: 1.2, padding: [40, 40] });
+    }, 450);
+  }
+
+  function showFacility(facId) {
+    if (!modal.hidden) closeModal();
+    setMode("facility", { keepView: true });
+    $("#map").scrollIntoView({ behavior: "smooth" });
+    setTimeout(() => focusFacility(facId, true), 450);
+  }
 
   /* =======================================================
      Modal
@@ -342,6 +524,22 @@
   const modal = $("#modal");
   let miniMap = null;
   let lastFocus = null;
+
+  function facRowsHtml(sp) {
+    const fs = FAC_OF[sp.id];
+    if (!fs.length) {
+      return `<div class="meet-none">この種を展示している施設の情報は、まだ掲載していません。各地の動物園・水族館の企画展で出会えることもあります。</div>`;
+    }
+    return `<div class="meet-fac">${fs.map((f) => `
+      <div class="meet-fac-row">
+        <strong>${esc(f.name)}</strong>
+        <div class="row-actions">
+          <button data-show-fac="${f.id}">地図で見る</button>
+          <a href="${gmap(f)}" target="_blank" rel="noopener">Googleマップ ↗</a>
+        </div>
+        <small>${esc(f.pref)}・${KIND[f.kind]} ─ ${esc(f.note)}</small>
+      </div>`).join("")}</div>`;
+  }
 
   function openModal(id) {
     const sp = BY_ID[id];
@@ -359,6 +557,7 @@
       if (info && info.page) photoHost.insertAdjacentHTML("beforeend", `<a class="photo-credit" href="${esc(info.page)}" target="_blank" rel="noopener">Photo: Wikipedia ↗</a>`);
     });
 
+    const nFac = FAC_OF[id].length;
     $("#modalBody").innerHTML = `
       <div class="card-tags">${tagsHtml(sp)}</div>
       <h2 id="modalTitle">${esc(sp.name)}</h2>
@@ -371,11 +570,22 @@
         <div class="full"><dt>生息環境</dt><dd>${esc(sp.habitat)}</dd></div>
       </dl>
       <div class="tip ${sp.type}"><b>観察のヒント</b><span>${esc(sp.tip)}</span></div>
-      <p class="mini-map-title">会える場所（目安）</p>
-      <div class="mini-map" id="miniMap"></div>
-      <div class="modal-actions">
-        <button class="btn-ghost solid" data-goto-map>大きな地図で見る</button>
-      </div>
+
+      <section class="meet-block">
+        <h3>自然で会う <small>In the wild</small></h3>
+        <p class="mini-map-title">代表的な観察エリア（目安）</p>
+        <div class="mini-map" id="miniMap"></div>
+        <div class="modal-actions">
+          <button class="btn-ghost solid" data-goto-map>大きな地図で見る</button>
+        </div>
+      </section>
+
+      <section class="meet-block">
+        <h3>施設で会う <small>Zoos &amp; Aquariums</small></h3>
+        ${facRowsHtml(sp)}
+        ${nFac > 1 ? `<div class="modal-actions"><button class="btn-ghost" data-goto-fac>${nFac}施設を地図で見る</button></div>` : ""}
+      </section>
+
       <div class="modal-nav">
         <button data-nav="${prev.id}">← ${esc(prev.name)}</button>
         <button data-nav="${next.id}">${esc(next.name)} →</button>
@@ -400,10 +610,14 @@
 
     $("[data-goto-map]", modal).addEventListener("click", () => {
       closeModal();
-      if (state.tab !== "all" && state.tab !== sp.type) setTab("all");
+      if (!typeOk(sp.id)) setTab("all");
+      setMode("wild", { keepView: true });
       $("#map").scrollIntoView({ behavior: "smooth" });
       setTimeout(() => focusSpecies(sp.id, true), 500);
     });
+    const gf = $("[data-goto-fac]", modal);
+    if (gf) gf.addEventListener("click", () => showFacilitiesFor(sp.id));
+    $$("[data-show-fac]", modal).forEach((b) => b.addEventListener("click", () => showFacility(b.dataset.showFac)));
     $$("[data-nav]", modal).forEach((b) => b.addEventListener("click", () => openModal(b.dataset.nav)));
     $(".modal-close", modal).focus();
   }
@@ -432,5 +646,6 @@
   $$(".reveal").forEach((el) => io.observe(el));
 
   /* 初期描画 */
+  setMode("wild", { keepView: true });
   setTab("all");
 })();
