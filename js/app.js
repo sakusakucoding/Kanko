@@ -1,5 +1,10 @@
-(() => {
+(async () => {
   "use strict";
+
+  // Supabase からの読み込みを待つ（失敗時は data.js のデータを使う）
+  await window.ZUKAN_READY;
+  const ds = document.getElementById("dataSource");
+  if (ds) ds.textContent = window.ZUKAN_SOURCE === "supabase" ? " · Data: Supabase" : " · Data: local";
 
   const SPECIES = window.SPECIES;
   const FACILITIES = window.FACILITIES;
