@@ -1,0 +1,77 @@
+/* ===== ゲームタブ（games.html） ===== */
+.games-page { min-height: 100svh; }
+.nav a[aria-current="page"]::after { transform: scaleX(1); }
+
+.arcade {
+  max-width: var(--max);
+  margin: 0 auto;
+  padding: 96px var(--gutter) 40px;
+}
+.arcade-head {
+  display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between;
+  gap: 16px 24px; margin-bottom: 20px;
+}
+.arcade-head .section-title { margin: 4px 0 0; }
+
+.game-tabs {
+  display: flex; gap: 8px; overflow-x: auto; max-width: 100%;
+  padding: 4px; border: 1px solid var(--line); border-radius: 999px; background: var(--bg-2);
+  scrollbar-width: none;
+}
+.game-tabs::-webkit-scrollbar { display: none; }
+.game-tabs button {
+  flex: 0 0 auto;
+  display: flex; flex-direction: column; align-items: flex-start;
+  padding: 8px 18px; border: 0; border-radius: 999px;
+  background: transparent; color: var(--ink-2);
+  font: 500 .9rem/1.3 var(--sans); cursor: pointer;
+  transition: background .3s, color .3s;
+}
+.game-tabs button small {
+  font-family: var(--latin); font-style: italic; font-size: .72rem; letter-spacing: .08em; color: var(--ink-3);
+}
+.game-tabs button:hover { color: var(--ink); }
+.game-tabs button[aria-selected="true"] { background: var(--ink); color: var(--bg); }
+.game-tabs button[aria-selected="true"] small { color: rgba(11, 14, 12, .6); }
+
+.stage {
+  border: 1px solid var(--line); border-radius: var(--radius);
+  background: var(--bg-2); overflow: hidden;
+}
+.stage-bar {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  padding: 12px 16px; border-bottom: 1px solid var(--line);
+}
+.stage-info { min-width: 0; display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; }
+.stage-info strong { font-family: var(--serif); font-size: 1.05rem; }
+.stage-info span { color: var(--ink-2); font-size: .82rem; }
+.stage-actions { display: flex; gap: 8px; flex: 0 0 auto; }
+.stage-btn {
+  display: inline-flex; align-items: center; gap: 4px;
+  padding: 7px 14px; border: 1px solid var(--line); border-radius: 999px;
+  background: transparent; color: var(--ink); font: 500 .8rem var(--sans); cursor: pointer;
+  transition: background .3s, color .3s;
+}
+.stage-btn:hover { background: var(--ink); color: var(--bg); }
+
+.frame-wrap {
+  position: relative;
+  height: calc(100svh - 230px); min-height: 480px;
+  background: #000;
+}
+.frame-wrap iframe { display: block; width: 100%; height: 100%; border: 0; }
+.frame-loading {
+  position: absolute; inset: 0; display: grid; place-items: center;
+  color: var(--ink-2); font-size: .9rem; background: var(--bg-3); pointer-events: none;
+}
+.frame-loading[hidden] { display: none; }
+.stage-note { margin: 0; padding: 10px 16px; color: var(--ink-3); font-size: .75rem; }
+.stage-note:empty { display: none; }
+
+@media (max-width: 640px) {
+  .arcade { padding: 84px 16px 24px; }
+  .game-tabs { width: 100%; border-radius: 14px; }
+  .game-tabs button { padding: 7px 14px; border-radius: 10px; font-size: .82rem; }
+  .stage-info span, .stage-btn span { display: none; }
+  .frame-wrap { height: calc(100svh - 250px); min-height: 420px; }
+}
