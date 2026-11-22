@@ -653,4 +653,11 @@
   /* 初期描画 */
   setMode("wild", { keepView: true });
   setTab("all");
+
+  /* ?sp=<id> で開いたときは、その種の詳細を表示（釣りゲームからのリンク用） */
+  const deepId = new URLSearchParams(location.search).get("sp");
+  if (deepId && BY_ID[deepId]) {
+    $("#zukan").scrollIntoView();
+    openModal(deepId);
+  }
 })();

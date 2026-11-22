@@ -32,6 +32,7 @@ body {
   line-height: 1.85;
   letter-spacing: .02em;
   -webkit-font-smoothing: antialiased;
+  font-variant-numeric: lining-nums;
   overflow-x: hidden;
 }
 img { max-width: 100%; display: block; }
@@ -502,6 +503,23 @@ button { font: inherit; color: inherit; background: none; border: 0; cursor: poi
 .popup-body strong { display: block; font-family: var(--serif); font-size: 1.05rem; }
 .popup-body button { margin-top: 8px; font-size: .74rem; color: var(--amphibian); letter-spacing: .08em; }
 
+/* ---------- Game promo ---------- */
+.game-promo { padding: clamp(80px, 10vw, 140px) var(--gutter) 0; }
+.game-card {
+  position: relative; isolation: isolate; overflow: hidden; display: flex; align-items: flex-end;
+  max-width: var(--max); margin: 0 auto; min-height: clamp(380px, 52vh, 560px);
+  border-radius: var(--radius); border: 1px solid var(--line);
+}
+.game-card-img { position: absolute; inset: 0; z-index: -2; }
+.game-card::after {
+  content: ""; position: absolute; inset: 0; z-index: -1;
+  background: linear-gradient(90deg, rgba(6,21,19,.95) 0%, rgba(6,21,19,.6) 45%, rgba(6,21,19,.1) 100%);
+}
+.game-card:hover .photo img { transform: scale(1.05); }
+.game-card-body { padding: clamp(24px, 4vw, 56px); max-width: 620px; }
+.game-card-body > p:not(.eyebrow) { color: var(--ink-2); margin: 18px 0 28px; }
+.nav-game { color: var(--zone, #f4e27a); }
+
 /* ---------- Guide ---------- */
 .guide { padding-bottom: clamp(80px, 10vw, 140px); }
 .guide-visual {
@@ -632,6 +650,8 @@ body.lock { overflow: hidden; }
   .pc-only { display: none; }
   .nav { gap: 14px; font-size: .76rem; letter-spacing: .04em; }
   .nav .nav-guide { display: none; }
+  .nav { gap: 10px; font-size: .72rem; }
+  .game-card::after { background: linear-gradient(0deg, rgba(6,21,19,.96) 10%, rgba(6,21,19,.5) 60%, rgba(6,21,19,.1)); }
   .mode-switch { gap: 10px; }
   .mode-card { min-height: 200px; }
   .mode-card p { display: none; }
