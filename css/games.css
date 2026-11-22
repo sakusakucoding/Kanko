@@ -13,17 +13,16 @@
 }
 .arcade-head .section-title { margin: 4px 0 0; }
 
+.arcade-head > div:first-child { flex: 0 0 auto; }
 .game-tabs {
-  display: flex; gap: 8px; overflow-x: auto; max-width: 100%;
-  padding: 4px; border: 1px solid var(--line); border-radius: 999px; background: var(--bg-2);
-  scrollbar-width: none;
+  flex: 1 1 520px; justify-content: flex-end;
+  display: flex; flex-wrap: wrap; gap: 6px;
 }
-.game-tabs::-webkit-scrollbar { display: none; }
 .game-tabs button {
   flex: 0 0 auto;
   display: flex; flex-direction: column; align-items: flex-start;
-  padding: 8px 18px; border: 0; border-radius: 999px;
-  background: transparent; color: var(--ink-2);
+  padding: 8px 16px; border: 1px solid var(--line); border-radius: 12px;
+  background: var(--bg-2); color: var(--ink-2); text-align: left;
   font: 500 .9rem/1.3 var(--sans); cursor: pointer;
   transition: background .3s, color .3s;
 }
@@ -31,7 +30,7 @@
   font-family: var(--latin); font-style: italic; font-size: .72rem; letter-spacing: .08em; color: var(--ink-3);
 }
 .game-tabs button:hover { color: var(--ink); }
-.game-tabs button[aria-selected="true"] { background: var(--ink); color: var(--bg); }
+.game-tabs button[aria-selected="true"] { background: var(--ink); border-color: var(--ink); color: var(--bg); }
 .game-tabs button[aria-selected="true"] small { color: rgba(11, 14, 12, .6); }
 
 .stage {
@@ -70,8 +69,8 @@
 
 @media (max-width: 640px) {
   .arcade { padding: 84px 16px 24px; }
-  .game-tabs { width: 100%; border-radius: 14px; }
-  .game-tabs button { padding: 7px 14px; border-radius: 10px; font-size: .82rem; }
+  .game-tabs { flex-basis: 100%; display: grid; grid-template-columns: 1fr 1fr; }
+  .game-tabs button { padding: 7px 12px; border-radius: 10px; font-size: .8rem; }
   .stage-info span, .stage-btn span { display: none; }
   .frame-wrap { height: calc(100svh - 250px); min-height: 420px; }
 }
