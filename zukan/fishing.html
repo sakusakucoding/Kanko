@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>水辺の釣り｜HERPETO JAPAN</title>
+  <meta name="description" content="水面をよぎる影をタップして、ゲージのタイミングで釣り上げよう。日本の爬虫類・両生類が釣れるミニゲーム。">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Shippori+Mincho+B1:wght@500;700;800&family=Noto+Sans+JP:wght@400;500;700&family=Cormorant+Garamond:ital,wght@0,500;1,500&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/fishing.css">
+</head>
+<body>
+  <script>if (window.self !== window.top) document.documentElement.classList.add("embedded");</script>
+  <main class="game" id="game">
+    <canvas id="pond" aria-label="池の水面。影をタップすると仕掛けを投げます"></canvas>
+
+    <!-- 上部バー -->
+    <header class="hud">
+      <a class="hud-back" href="index.html#zukan" aria-label="図鑑へ戻る">←<span> 図鑑へ</span></a>
+      <div class="hud-title">
+        <span class="hud-en">Pond Fishing</span>
+        <strong>水辺の釣り</strong>
+      </div>
+      <button class="hud-book" id="openBook" aria-label="釣りあげた生きもの図鑑を開く">
+        <span class="hud-book-label">釣り図鑑</span>
+        <b id="bookCount">0</b><small>/<span id="bookTotal">0</span></small>
+      </button>
+    </header>
+
+    <!-- ヒント -->
+    <p class="hint" id="hint">水面をよぎる<b>影</b>をタップ</p>
+
+    <!-- ゲージ -->
+    <div class="gauge-wrap" id="gaugeWrap" hidden>
+      <p class="gauge-label" id="gaugeLabel">ゲージが<b>光る帯</b>に重なった瞬間にタップ！</p>
+      <div class="gauge" id="gauge">
+        <div class="gauge-zone" id="gaugeZone"></div>
+        <div class="gauge-needle" id="gaugeNeedle"></div>
+      </div>
+      <button class="gauge-btn" id="gaugeBtn">今だ！</button>
+    </div>
+
+    <!-- トースト -->
+    <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+    <!-- 釣果カード -->
+    <div class="result" id="result" hidden role="dialog" aria-modal="true" aria-labelledby="resultName">
+      <div class="result-card">
+        <div class="result-photo" id="resultPhoto"></div>
+        <div class="result-body">
+          <p class="result-kicker" id="resultKicker">釣れた！</p>
+          <div class="result-tags" id="resultTags"></div>
+          <h2 id="resultName"></h2>
+          <p class="result-sci" id="resultSci"></p>
+          <p class="result-size" id="resultSize"></p>
+          <p class="result-desc" id="resultDesc"></p>
+          <p class="result-note" id="resultNote" hidden></p>
+          <div class="result-actions">
+            <button class="btn solid" id="again">もう一度釣る</button>
+            <a class="btn" id="toZukan" href="index.html">図鑑で詳しく</a>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 釣り図鑑 -->
+    <div class="book" id="book" hidden role="dialog" aria-modal="true" aria-labelledby="bookTitle">
+      <div class="book-panel">
+        <div class="book-head">
+          <div>
+            <span class="hud-en">Collection</span>
+            <h2 id="bookTitle">釣り図鑑</h2>
+          </div>
+          <button class="book-close" id="closeBook" aria-label="閉じる">×</button>
+        </div>
+        <div class="book-stats" id="bookStats"></div>
+        <div class="book-grid" id="bookGrid"></div>
+        <button class="book-reset" id="resetBook">記録をリセット</button>
+      </div>
+    </div>
+  </main>
+
+  <script src="js/data.js"></script>
+  <script src="js/db.js"></script>
+  <script src="js/fishing.js"></script>
+</body>
+</html>
